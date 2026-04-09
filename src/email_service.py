@@ -1,9 +1,12 @@
-"""Outlook email service."""
+"""Outlook email service and email-based OTP retrieval."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+from datetime import datetime, timezone
+from typing import Optional
 
 from O365 import Account
 from O365.message import Message
@@ -118,3 +121,74 @@ class Outlook:
             ]
 
         return sorted(emails, key=lambda x: x.received, reverse=True)
+
+
+class EmailOTPRetriever:
+    """Polls an Outlook inbox for an OTP email and extracts the code.
+
+    The retriever records a start timestamp when ``mark_start`` is called
+    (typically at the beginning of the agent run) and only considers emails
+    received after that point.
+    """
+
+    def __init__(
+        self,
+        outlook: Outlook,
+        sender: str,
+        code_regex: str,
+        timeout: int = 120,
+        poll_interval: int = 5,
+    ):
+        self.outlook = outlook
+        self.sender = sender
+        self.code_regex = code_regex
+        self.timeout = timeout
+        self.poll_interval = poll_interval
+        self._start_time: Optional[datetime] = None
+
+    def mark_start(self) -> None:
+        """Record the current time as the baseline for email filtering."""
+        self._start_time = datetime.now(timezone.utc)
+        logger.info(f"Email OTP baseline set to {self._start_time.isoformat()}")
+
+    async def retrieve_otp(self) -> str:
+        """Poll the inbox until an OTP email is found or timeout is reached.
+
+        Returns:
+            The extracted OTP code string.
+
+        Raises:
+            TimeoutError: If no matching email arrives within the timeout.
+        """
+        time_limit = self._start_time or datetime.now(timezone.utc)
+        elapsed = 0.0
+
+        logger.info(
+            f"Polling for OTP email from {self.sender} "
+            f"(timeout={self.timeout}s, interval={self.poll_interval}s)"
+        )
+
+        while elapsed < self.timeout:
+            emails = self.outlook.search_messages_by_filter_and_sort(
+                from_email=self.sender,
+                after=time_limit,
+            )
+
+            for email in emails:
+                body = email.body or ""
+                match = re.search(self.code_regex, body)
+                if match:
+                    code = match.group(1)
+                    logger.info(f"Extracted email OTP code ({len(code)} chars)")
+                    return code
+
+            logger.debug(
+                f"No OTP email yet ({int(elapsed)}s elapsed), "
+                f"retrying in {self.poll_interval}s..."
+            )
+            await asyncio.sleep(self.poll_interval)
+            elapsed += self.poll_interval
+
+        raise TimeoutError(
+            f"No OTP email from {self.sender} within {self.timeout}s"
+        )
