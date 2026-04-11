@@ -1,0 +1,147 @@
+# Example platform configuration
+# Copy this file and customize for each portal you need to reset passwords on.
+
+platform_name: "Echo"
+
+# Login page URL (can be overridden via CLI --url)
+url: "https://providerpayments.com"
+
+# Credentials (can be overridden via CLI --username/--password)
+# These are optional here; prefer passing via CLI or future Bitwarden integration
+credentials:
+  username: ""
+  password: ""
+
+# Password requirements for this platform
+password_requirements:
+  min_length: 12
+  max_length: 64
+  require_uppercase: true
+  require_lowercase: true
+  require_digits: true
+  require_special: true
+  allowed_special_chars: "!@#$%^&*()-_=+[]{}|;:,.<>?"
+  # Some platforms disallow certain characters
+  disallowed_chars: ""
+  # Some platforms disallow reuse of the last N passwords (informational)
+  no_reuse_last: 5
+
+# Interaction steps — high-level hints guiding the agent through the flow.
+# The agent uses these as guidance while reasoning over the actual DOM.
+# Each step has a description and optional element hints.
+#
+# page_group: Steps with the same page_group value appear on the same page
+#             and should be batched into a single LLM action response.
+#             Steps with different page_group values cause a page transition
+#             (navigation, form submit) and require a fresh DOM extraction.
+#
+# wait_after: Optional. Seconds to wait after this step's batch completes
+#             (e.g. for slow page loads or redirects after login).
+interaction_steps:
+  # -- Login page --
+  - step: 1
+    page_group: "login"
+    description: "Enter username in user id field"
+    element_hints:
+      - type: "input"
+        purpose: "user id field"
+        likely_attributes: ["name=userId", "id=userId", "type=text"]
+
+  - step: 2
+    page_group: "login"
+    description: "Enter password in password field"
+    element_hints:
+      - type: "input"
+        purpose: "password field"
+        likely_attributes: ["name=password", "id=password", "type=password"]
+
+  - step: 3
+    page_group: "login"
+    description: "Click the login/sign-in button"
+    wait_after: 3
+    element_hints:
+      - type: "button"
+        purpose: "submit login"
+        likely_attributes: ["type=submit"]
+        likely_text: ["Log In", "Sign In", "Login", "Submit"]
+
+  - step: 4
+    page_group: "authentication submit"
+    description: "Enter the code in the auth code field."
+    wait_after: 10
+    element_hints:
+      - type: "input"
+        purpose: "auth code field"
+        likely_attributes: ["name=authCode", "id=authCode", "type=text"]
+        likely_text: ["Authenticator Code"]
+
+  - step: 5
+    page_group: "authentication submit"
+    description: "Click the submit button."
+    wait_after: 1
+    element_hints:
+      - type: "button"
+        purpose: "submit authentication"
+        likely_attributes: ["type=submit"]
+        likely_text: ["Submit", "Confirm", "Verify", "Continue"]
+
+  # -- Post-login navigation (may be one or two pages depending on portal) --
+  - step: 6
+    page_group: "dashboard"
+    description: "Navigate to 'My account' settings on navigation bar"
+    wait_after: 10
+    element_hints:
+      - type: "link"
+        purpose: "my account navigation"
+        likely_text: ["My Account"]
+
+  - step: 7
+    page_group: "settings"
+    description: "click on 'Change password' radio button"
+    wait_after: 10
+    element_hints:
+      - type: "radio input form"
+        purpose: "change password radio button"
+        likely_attributes: ["name=changePassword", "id=changePassword", "type=radio"]
+        likely_text: ["Change Password"]
+
+  # -- Password change form --
+  - step: 8
+    page_group: "password_form"
+    description: "Enter the current password"
+    wait_after: 3
+    element_hints:
+      - type: "input"
+        purpose: "current password field"
+        likely_attributes: ["name=current_password", "name=old_password", "id=currentPassword"]
+
+  - step: 9
+    page_group: "password_form"
+    description: "Enter the new password"
+    element_hints:
+      - type: "input"
+        purpose: "new password field"
+        likely_attributes: ["name=new_password", "id=newPassword"]
+
+  - step: 10
+    page_group: "password_form"
+    description: "Confirm the new password"
+    element_hints:
+      - type: "input"
+        purpose: "confirm password field"
+        likely_attributes: ["name=confirm_password", "id=confirmPassword"]
+
+  - step: 11
+    page_group: "password_form"
+    description: "Submit the password change form"
+    wait_after: 3
+    element_hints:
+      - type: "button"
+        purpose: "submit password change"
+        likely_text: ["Save", "Update", "Change Password", "Submit", "Confirm"]
+
+# Additional context the agent should be aware of
+# additional_context: |
+#   This is an example platform configuration. Replace with actual platform details.
+#   Note any quirks like: MFA requirements, CAPTCHA presence, session timeouts,
+#   redirect behaviors, or pop-ups that might appear.
