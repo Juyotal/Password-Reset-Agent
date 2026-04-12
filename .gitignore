@@ -16,6 +16,12 @@ venv/
 # Screenshots (generated at runtime)
 screenshots/
 
+# Claude Code workspace
+.claude/
+
+# Scratch / local experiments
+test.py
+
 # IDE
 .idea/
 .vscode/
