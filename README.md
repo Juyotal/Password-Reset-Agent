@@ -11,6 +11,28 @@ cp .env.example .env
 # Edit .env with your Anthropic API key
 ```
 
+### Bitwarden CLI
+
+Credentials are pulled from Bitwarden via the `bw` CLI, which must be installed separately and available on your `PATH`.
+
+```bash
+# macOS
+brew install bitwarden-cli
+
+# npm (cross-platform)
+npm install -g @bitwarden/cli
+```
+
+Other install options: https://bitwarden.com/help/cli/
+
+The following environment variables are required so the agent can authenticate and unlock the vault on startup:
+
+- `BW_CLIENTID` — API key client ID
+- `BW_CLIENTSECRET` — API key client secret
+- `BW_PASSWORD` — master password (used to unlock the vault)
+
+Alternatively, if you already have an unlocked session, set `BW_SESSION` directly and the login/unlock step will be skipped.
+
 ## Usage
 
 ```bash
